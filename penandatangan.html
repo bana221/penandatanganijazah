@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Data Pembimbing Industri</title>
+    <!-- Menggunakan Tailwind CSS via CDN untuk kemudahan pengiriman file tunggal -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Animasi Loader */
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Gaya Tab Aktif */
+        .active-tab { 
+            border-bottom: 3px solid #2563eb; 
+            color: #2563eb; 
+        }
+        
+        /* Overlay Modal */
+        .modal-overlay { 
+            background-color: rgba(0,0,0,0.5); 
+        }
+
+        /* Responsivitas Tabel */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header Utama -->
+        <div class="relative bg-white rounded-t-2xl shadow-sm p-6 border-b text-center">
+            <h1 class="text-2xl font-bold text-gray-800">Manajemen Pembimbing Industri</h1>
+            <p class="text-gray-500 text-sm mt-1">Sistem Input Data & Rekapitulasi PKL</p>
+            
+            <!-- Tombol Bantuan -->
+            <button onclick="toggleModal(true)" class="absolute top-6 right-6 p-2 bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100 transition-colors" title="Panduan Penggunaan">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Navigasi Tab -->
+        <div class="bg-white flex justify-center space-x-4 md:space-x-8 border-b">
+            <button onclick="switchTab('input')" id="tab-input" class="py-4 px-4 md:px-6 font-semibold transition active-tab">Input Data</button>
+            <button onclick="switchTab('rekap')" id="tab-rekap" class="py-4 px-4 md:px-6 font-semibold text-gray-500 hover:text-blue-600 transition">Rekapan Data</button>
+        </div>
+
+        <!-- Konten: Form Input -->
+        <div id="content-input" class="bg-white p-6 md:p-8 rounded-b-2xl shadow-md transition-all">
+            <form id="pembimbingForm" class="max-w-3xl mx-auto space-y-6">
+                <input type="hidden" id="editIndex" value="-1">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Kolom Kiri: Informasi Pribadi -->
+                    <div class="space-y-4">
+                        <h2 class="font-bold text-blue-600 border-b pb-2 uppercase text-xs tracking-wider">Informasi Pribadi</h2>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Jelas & Gelar</label>
+                            <input type="text" id="nama" name="nama" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
+                                placeholder="Contoh: Budi Santoso, S.Kom">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">NIK (Nomor Induk Kependudukan)</label>
+                            <input type="number" id="nik" name="nik" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
+                                placeholder="16 digit NIK">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Tempat Lahir</label>
+                                <input type="text" id="tempat_lahir" name="tempat_lahir" required 
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Tanggal Lahir</label>
+                                <input type="date" id="tanggal_lahir" name="tanggal_lahir" required 
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Informasi Industri -->
+                    <div class="space-y-4">
+                        <h2 class="font-bold text-blue-600 border-b pb-2 uppercase text-xs tracking-wider">Informasi Industri & PKL</h2>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Tempat PKL</label>
+                            <input type="text" id="nama_instansi" name="nama_instansi" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
+                                placeholder="Nama Perusahaan/Instansi">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Jabatan di Industri</label>
+                            <input type="text" id="jabatan" name="jabatan" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
+                                placeholder="Contoh: Manager HRD / Senior Dev">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Jurusan yang Dibimbing</label>
+                            <input type="text" id="jurusan" name="jurusan" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"
+                                placeholder="Contoh: RPL, TKJ, Multimedia">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Menerima PKL Kembali?</label>
+                            <select id="terima_kembali" name="terima_kembali" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                                <option value="">-- Pilih Opsi --</option>
+                                <option value="Ya">Ya (Merekomendasikan)</option>
+                                <option value="Tidak">Tidak</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="flex gap-4 pt-6">
+                    <button type="submit" id="submitBtn" 
+                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg transition-all transform active:scale-95">
+                        Simpan Data
+                    </button>
+                    <button type="button" id="cancelBtn" onclick="resetForm()" class="hidden px-8 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 rounded-xl transition-all">
+                        Batal
+                    </button>
+                </div>
+                
+                <div id="message" class="hidden text-center p-4 rounded-xl text-sm font-medium"></div>
+            </form>
+        </div>
+
+        <!-- Konten: Rekapan Data -->
+        <div id="content-rekap" class="hidden bg-white p-6 rounded-b-2xl shadow-md">
+            <div id="loadingRekap" class="hidden text-center py-4">
+                <span class="loader"></span> Sedang memproses data...
+            </div>
+            
+            <div class="table-container">
+                <table class="w-full text-left border-collapse min-w-[900px]">
+                    <thead>
+                        <tr class="bg-gray-50 border-b">
+                            <th class="p-4 font-bold text-gray-600 text-xs uppercase">No</th>
+                            <th class="p-4 font-bold text-gray-600 text-xs uppercase">Pembimbing & NIK</th>
+                            <th class="p-4 font-bold text-gray-600 text-xs uppercase">Instansi / Jabatan</th>
+                            <th class="p-4 font-bold text-gray-600 text-xs uppercase">Jurusan</th>
+                            <th class="p-4 font-bold text-gray-600 text-xs uppercase text-center">Rekomendasi</th>
+                            <th class="p-4 font-bold text-gray-600 text-xs uppercase">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rekapTableBody">
+                        <!-- Data akan dimasukkan lewat JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="noData" class="text-center py-16 text-gray-400 italic">
+                Belum ada data tersimpan di browser ini. Data Anda aman di Cloud Google Sheets jika sudah disimpan.
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PANDUAN PENGGUNAAN -->
+    <div id="guidanceModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-300">
+            <div class="p-6 border-b bg-blue-600 text-white flex justify-between items-center">
+                <h3 class="text-xl font-bold">Panduan Berbagi & Penggunaan</h3>
+                <button onclick="toggleModal(false)" class="text-white hover:text-gray-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-8 space-y-6 max-h-[70vh] overflow-y-auto">
+                <section>
+                    <h4 class="font-bold text-gray-800 mb-2 flex items-center">
+                        <span class="bg-blue-100 text-blue-600 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-2 font-bold">1</span>
+                        Cara Kirim ke Teman
+                    </h4>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        Cukup kirimkan file ini (<strong>input_pembimbing.html</strong>) melalui WhatsApp atau Email. Teman Anda bisa langsung membukanya di HP atau Laptop tanpa perlu instalasi aplikasi tambahan.
+                    </p>
+                </section>
+                <section>
+                    <h4 class="font-bold text-gray-800 mb-2 flex items-center">
+                        <span class="bg-blue-100 text-blue-600 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-2 font-bold">2</span>
+                        Penyimpanan Data
+                    </h4>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        Data dikirim secara otomatis ke Google Sheets pusat. Daftar di menu "Rekapan" hanya mencatat input yang dilakukan dari perangkat ini saja.
+                    </p>
+                </section>
+                <section>
+                    <h4 class="font-bold text-gray-800 mb-2 flex items-center">
+                        <span class="bg-blue-100 text-blue-600 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-2 font-bold">3</span>
+                        NIK Sebagai Kunci
+                    </h4>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        NIK digunakan sebagai identitas unik. Jika menginput NIK yang sama, sistem akan otomatis memperbarui (update) data lama di Google Sheets, bukan menambah baris baru.
+                    </p>
+                </section>
+                <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                    <p class="text-xs text-blue-800 font-medium leading-relaxed">
+                        <strong>Catatan:</strong> Koneksi internet diperlukan agar data dapat terkirim ke server Google Sheets.
+                    </p>
+                </div>
+            </div>
+            <div class="p-4 bg-gray-50 border-t text-right">
+                <button onclick="toggleModal(false)" class="px-8 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-colors">Siap, Mengerti</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Endpoint Google Apps Script yang sudah Anda miliki
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwHPPEqI7nxaWaoNXn4ZrCfNv2rruAzk_1QXQGHgRiJyCai-IxyH1Z3NRc6ZSlFw00p/exec';
+        
+        // Inisialisasi data dari localStorage browser
+        let dataList = JSON.parse(localStorage.getItem('pembimbingData')) || [];
+
+        // Fungsi kontrol Modal
+        function toggleModal(show) {
+            const modal = document.getElementById('guidanceModal');
+            if(show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        // Fungsi ganti Tab
+        function switchTab(tab) {
+            const inputTab = document.getElementById('tab-input');
+            const rekapTab = document.getElementById('tab-rekap');
+            const inputContent = document.getElementById('content-input');
+            const rekapContent = document.getElementById('content-rekap');
+
+            if (tab === 'input') {
+                inputTab.classList.add('active-tab');
+                rekapTab.classList.remove('active-tab');
+                inputContent.classList.remove('hidden');
+                rekapContent.classList.add('hidden');
+            } else {
+                rekapTab.classList.add('active-tab');
+                inputTab.classList.remove('active-tab');
+                rekapContent.classList.remove('hidden');
+                inputContent.classList.add('hidden');
+                renderRekap();
+            }
+        }
+
+        const form = document.getElementById('pembimbingForm');
+        const btn = document.getElementById('submitBtn');
+        const msg = document.getElementById('message');
+
+        // Handler pengiriman Form
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loader"></span> Menyimpan ke Cloud...';
+
+            const editIndex = parseInt(document.getElementById('editIndex').value);
+            const formData = new FormData(form);
+            formData.append('action', 'upsert');
+
+            const entry = {
+                nama: formData.get('nama'),
+                nik: formData.get('nik'),
+                tempat_lahir: formData.get('tempat_lahir'),
+                tanggal_lahir: formData.get('tanggal_lahir'),
+                nama_instansi: formData.get('nama_instansi'),
+                jabatan: formData.get('jabatan'),
+                jurusan: formData.get('jurusan'),
+                terima_kembali: formData.get('terima_kembali'),
+                timestamp: new Date().toLocaleString('id-ID')
+            };
+
+            // Kirim data ke Google Sheets via fetch (POST)
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors', // Penting untuk menghindari CORS issue pada Apps Script
+                body: new URLSearchParams(formData)
+            }).then(() => {
+                if (editIndex > -1) {
+                    dataList[editIndex] = entry;
+                } else {
+                    dataList.push(entry);
+                }
+                
+                // Simpan cache lokal agar rekapan muncul di perangkat pengirim
+                localStorage.setItem('pembimbingData', JSON.stringify(dataList));
+                showMessage("Berhasil disimpan ke Cloud Google Sheets!", "success");
+                resetForm();
+                setTimeout(() => switchTab('rekap'), 1000);
+            }).catch(err => {
+                console.error(err);
+                showMessage("Gagal sinkronisasi. Periksa koneksi internet Anda.", "error");
+            }).finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = editIndex > -1 ? 'Perbarui Data' : 'Simpan Data';
+            });
+        });
+
+        // Render tabel rekapan
+        function renderRekap() {
+            const tableBody = document.getElementById('rekapTableBody');
+            const noData = document.getElementById('noData');
+            tableBody.innerHTML = '';
+
+            if (dataList.length === 0) {
+                noData.classList.remove('hidden');
+                return;
+            }
+            noData.classList.add('hidden');
+
+            dataList.forEach((item, index) => {
+                const badgeColor = item.terima_kembali === 'Ya' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+                const row = `
+                    <tr class="border-b hover:bg-gray-50 transition">
+                        <td class="p-4 text-xs text-gray-400 font-medium">${index + 1}</td>
+                        <td class="p-4">
+                            <div class="text-sm font-bold text-gray-800">${item.nama}</div>
+                            <div class="text-[10px] text-gray-500 tracking-wider">NIK: ${item.nik}</div>
+                        </td>
+                        <td class="p-4">
+                            <div class="text-sm text-gray-700 font-medium">${item.nama_instansi}</div>
+                            <div class="text-xs text-gray-500">${item.jabatan}</div>
+                        </td>
+                        <td class="p-4 text-sm text-gray-600 font-medium">${item.jurusan}</td>
+                        <td class="p-4 text-center">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase ${badgeColor}">${item.terima_kembali}</span>
+                        </td>
+                        <td class="p-4 text-sm flex gap-4">
+                            <button onclick="editData(${index})" class="text-blue-600 hover:text-blue-800 font-bold transition">Edit</button>
+                            <button onclick="deleteData(${index})" class="text-red-500 hover:text-red-700 font-bold transition">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        // Fungsi Edit
+        function editData(index) {
+            const item = dataList[index];
+            document.getElementById('editIndex').value = index;
+            document.getElementById('nama').value = item.nama;
+            document.getElementById('nik').value = item.nik;
+            document.getElementById('tempat_lahir').value = item.tempat_lahir;
+            document.getElementById('tanggal_lahir').value = item.tanggal_lahir;
+            document.getElementById('nama_instansi').value = item.nama_instansi;
+            document.getElementById('jabatan').value = item.jabatan;
+            document.getElementById('jurusan').value = item.jurusan;
+            document.getElementById('terima_kembali').value = item.terima_kembali;
+            
+            document.getElementById('cancelBtn').classList.remove('hidden');
+            btn.innerHTML = 'Perbarui Data';
+            switchTab('input');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Fungsi Hapus (Hapus lokal dan trigger hapus cloud)
+        async function deleteData(index) {
+            const item = dataList[index];
+            if (!confirm(`Hapus data ${item.nama}?\nData di Google Sheets juga akan dicoba untuk dihapus.`)) return;
+
+            document.getElementById('loadingRekap').classList.remove('hidden');
+
+            const params = new URLSearchParams();
+            params.append('action', 'delete');
+            params.append('nik', item.nik);
+
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: params
+                });
+
+                dataList.splice(index, 1);
+                localStorage.setItem('pembimbingData', JSON.stringify(dataList));
+                renderRekap();
+            } catch (error) {
+                alert("Gagal menghapus data di server.");
+            } finally {
+                document.getElementById('loadingRekap').classList.add('hidden');
+            }
+        }
+
+        // Reset form ke awal
+        function resetForm() {
+            form.reset();
+            document.getElementById('editIndex').value = "-1";
+            document.getElementById('cancelBtn').classList.add('hidden');
+            btn.innerHTML = 'Simpan Data';
+            msg.classList.add('hidden');
+        }
+
+        // Fungsi Tampilkan Pesan Status
+        function showMessage(text, type) {
+            msg.innerText = text;
+            msg.classList.remove('hidden', 'bg-green-100', 'text-green-700', 'bg-red-100', 'text-red-700');
+            if(type === 'success') {
+                msg.classList.add('bg-green-100', 'text-green-700');
+            } else {
+                msg.classList.add('bg-red-100', 'text-red-700');
+            }
+        }
+    </script>
+</body>
+</html>
